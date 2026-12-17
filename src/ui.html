@@ -2772,6 +2772,21 @@
                   ]
                 : null;
 
+        // The findings, evidence and journey as one page that opens offline.
+        const reportLink =
+          !running &&
+          h(
+            'a',
+            {
+              class: 'btn outline',
+              href: '/api/runs/' + encodeURIComponent(run.id) + '/report.html',
+              download: 'stuntdouble-' + run.id + '.html',
+              title: 'Findings with their screenshots, and the journey, as one HTML page',
+            },
+            icon('external-link'),
+            h('span', {}, 'Download report')
+          );
+
         const starts = data.activity.filter((line) => line.tool === 'start_run');
         const sessions = starts.length;
         const duration =
@@ -2798,7 +2813,9 @@
               title: 'How long the actor worked, idle time between sessions left out',
             },
           ].filter(Boolean),
-          actions,
+          actions: [].concat(actions || [], reportLink || []).filter(Boolean).length
+            ? [].concat(actions || [], reportLink || [])
+            : null,
         });
 
         const judged = run.results.length;

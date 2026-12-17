@@ -277,6 +277,7 @@ test('draft: templates need no model; a model draft retries once; failures say s
   assert.deepEqual(m.usage, {
     model: 'scripted',
     attempts: 2,
+    researched: false,
     input_tokens: 1600,
     output_tokens: 400,
     cost_usd: 0.006,

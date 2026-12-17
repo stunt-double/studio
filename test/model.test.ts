@@ -215,3 +215,35 @@ test('a refusal is reported, not treated as a finished turn', async () => {
   c.addUser('Hi');
   assert.equal((await c.turn()).refused, true);
 });
+
+test('anthropic: the system prompt and the tools carry cache breakpoints, so runs share that prefix', async () => {
+  const { fn, sent } = mockFetch([
+    {
+      body: {
+        model: 'claude-opus-5-5',
+        stop_reason: 'end_turn',
+        content: [{ type: 'text', text: 'ok' }],
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+    },
+  ]);
+  const two = [...tools, { name: 'click', description: 'Click', parameters: { type: 'object' } }];
+  const c = startConversation(anthropic, {
+    system: 'Shared',
+    tools: two,
+    serverTools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }],
+    fetch: fn,
+  });
+  c.addUser('Brief');
+  await c.turn();
+  const body = sent[0]!.body as {
+    system: Array<Record<string, unknown>>;
+    tools: Array<Record<string, unknown>>;
+  };
+  assert.deepEqual(body.system, [
+    { type: 'text', text: 'Shared', cache_control: { type: 'ephemeral' } },
+  ]);
+  assert.equal(body.tools[0]!.cache_control, undefined);
+  assert.deepEqual(body.tools[1]!.cache_control, { type: 'ephemeral' });
+  assert.equal(body.tools[2]!.name, 'web_search');
+});

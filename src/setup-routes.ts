@@ -36,6 +36,7 @@ const DraftInput = z.object({
   url: z.string().max(2000),
   description: z.string().trim().max(500).optional(),
   mode: z.enum(['model', 'template']),
+  research: z.boolean().optional(),
 });
 const WriteInput = z.object({
   files: z.array(z.object({ path: z.string().max(200), content: z.string() })).max(40),
@@ -123,13 +124,19 @@ export function setupRoutes(options: SetupOptions) {
       return json(res, 400, { error: 'Connect a model first: Settings, then Connection.' });
     }
     try {
-      const result = await draftWithModel({ connection, context: ctx, fetch: options.fetch });
+      const result = await draftWithModel({
+        connection,
+        context: ctx,
+        research: input.data.research,
+        fetch: options.fetch,
+      });
       json(res, 200, {
         mode: 'model',
         files: draftFiles(result.draft),
         usage: {
           model: connection.model,
           attempts: result.attempts,
+          researched: result.researched,
           input_tokens: result.usage.input_tokens,
           output_tokens: result.usage.output_tokens,
           cost_usd: result.usage.cost_usd,

@@ -114,3 +114,49 @@ test('output that stays invalid fails after the retry, with the issues', async (
   );
   assert.equal(requests.length, 2);
 });
+
+test('research: Anthropic gets web search, bounded; other endpoints are drafted without it', async () => {
+  const anthropic: Connection = {
+    provider: 'anthropic',
+    model: 'claude-opus-5-5',
+    baseUrl: 'https://api.anthropic.com',
+    apiKey: 'sk-ant-test',
+    keySource: 'stored',
+  };
+  const bodies: Array<Record<string, unknown>> = [];
+  const fetchFn = (async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return new Response(
+      JSON.stringify({
+        model: 'claude-opus-5-5',
+        stop_reason: 'end_turn',
+        content: [
+          { type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'mugs' } },
+          { type: 'text', text: JSON.stringify(valid) },
+        ],
+        usage: { input_tokens: 100, output_tokens: 50 },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    );
+  }) as unknown as typeof fetch;
+
+  const researched = await draftWithModel({
+    connection: anthropic,
+    context,
+    research: true,
+    fetch: fetchFn,
+  });
+  assert.equal(researched.researched, true);
+  const tools = bodies[0]!.tools as Array<Record<string, unknown>>;
+  assert.deepEqual(tools, [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }]);
+  assert.match(JSON.stringify(bodies[0]!.system), /search the web, at most 5 times/);
+
+  const plain = await draftWithModel({ connection: anthropic, context, fetch: fetchFn });
+  assert.equal(plain.researched, false);
+  assert.equal(bodies[1]!.tools, undefined);
+
+  const { fetchFn: openAiFetch, requests } = scripted([JSON.stringify(valid)]);
+  const other = await draftWithModel({ connection, context, research: true, fetch: openAiFetch });
+  assert.equal(other.researched, false);
+  assert.equal(requests[0]!.body.tools, undefined);
+});
