@@ -4,17 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  stat,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -524,10 +514,10 @@ test('a missing file says what exists, or how to make one', async () => {
     /stuntdouble\.json: file not found\. Run \/stuntdouble setup/
   );
   // A file that is there but unreadable is not "not found".
-  const file = join(dir, 'locked.json');
-  await writeFile(file, '{}');
-  await chmod(file, 0o000);
-  await assert.rejects(readJson(file, RunSchema), /could not read \(EACCES\)/);
+  // A directory, not a chmod, so that this also holds when the tests run as root.
+  const file = join(dir, 'unreadable.json');
+  await mkdir(file);
+  await assert.rejects(readJson(file, RunSchema), /could not read \(EISDIR\)/);
   await session.close();
 });
 

@@ -1,5 +1,5 @@
 /**
- * `stuntdouble studio` end to end: build the CLI, start the Studio over an
+ * `stuntdouble studio` end to end (`pnpm test` builds the CLI first): start the Studio over an
  * empty project, set it up from the onboarding route, edit an actor and a
  * checklist through the API, and run the checklist in headless Chrome with a
  * scripted OpenAI-compatible server as the model, so no key is needed. Then
@@ -8,7 +8,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -50,7 +50,6 @@ before(async () => {
     chromeMissing = true;
     return;
   }
-  execFileSync('pnpm', ['run', 'build'], { cwd: PKG, stdio: 'ignore' });
   site = createServer((req, res) => {
     const page = PAGES[req.url ?? '/'];
     res.writeHead(page ? 200 : 404, { 'Content-Type': 'text/html' }).end(page ?? 'Not found');

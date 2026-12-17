@@ -1,5 +1,5 @@
 /**
- * The published CLI end to end: build it, start `dist/cli.js mcp` as an MCP
+ * The published CLI end to end (`pnpm test` builds it first): start `dist/cli.js mcp` as an MCP
  * client would, and run a checklist against a small site on localhost in
  * headless Chrome. Skipped, saying so, on a machine with no Chrome.
  */
@@ -11,7 +11,6 @@ import {
 } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -44,7 +43,6 @@ let dir: string;
 let client: Client;
 
 before(async () => {
-  execFileSync('pnpm', ['run', 'build'], { cwd: PKG, stdio: 'ignore' });
   internal = createServer((_req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html' }).end('<title>Admin</title>SECRET-DATA');
   });

@@ -41,6 +41,7 @@ let studio: ChildProcess;
 let link: string;
 let browser: Browser | undefined;
 let chromeMissing = false;
+let devPort: number;
 
 const draft = () => ({
   actor: {
@@ -118,11 +119,17 @@ before(async () => {
     n === 0 ? { text: JSON.stringify(draft()) } : (run[n - 1] ?? { text: 'Nothing more.' })
   );
 
+  // A port that was free a moment ago: the developer's own server may hold 3000.
+  const spare = createServer();
+  await new Promise<void>((ok) => spare.listen(0, '127.0.0.1', ok));
+  devPort = (spare.address() as AddressInfo).port;
+  await new Promise((ok) => spare.close(ok));
+
   // An empty project: a package.json that says Next.js, the README and two pages, no .stuntdouble/.
   dir = await makeProject({
     'package.json': pkg({
       name: 'mug-shop',
-      scripts: { dev: 'next dev' },
+      scripts: { dev: `next dev -p ${devPort}` },
       dependencies: { next: '16' },
     }),
     'pnpm-lock.yaml': '',
@@ -173,10 +180,10 @@ test('studio setup: the guided flow on an empty project, then the first checklis
     await step('Your app').waitFor();
     assert.match(
       await page.locator('.facts-line').innerText(),
-      /Next\.js, pnpm dev, http:\/\/localhost:3000/
+      new RegExp(`Next\\.js, pnpm dev, http://localhost:${devPort}`)
     );
-    // Nothing runs on 3000 in this test: the page says so and names the command.
-    await page.getByText(/Nothing is answering at http:\/\/localhost:3000/).waitFor();
+    // Nothing runs on that port: the page says so and names the command.
+    await page.getByText(`Nothing is answering at http://localhost:${devPort}`).waitFor();
     assert.match(await page.locator('.probe').innerText(), /Start it with `pnpm dev`/);
     await page.getByLabel('Address to test').fill(base);
     await page.getByRole('button', { name: 'Check it' }).click();
