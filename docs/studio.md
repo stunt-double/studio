@@ -23,6 +23,8 @@ A project with no `.stuntdouble/` yet starts with a short guided setup on one pa
 4. **A preview.** Every file is shown, and editable, before anything is written: `stuntdouble.json`, the actor, the checklists and the `.gitignore` line. Studio writes only these, only under `.stuntdouble/`, and never through a symlink. It does not edit your `CLAUDE.md` or `.claude/settings.json`: it shows the two lines to add, with copy buttons.
 5. **A first run**, locally, in the cloud, or in Claude Code.
 
+On an Anthropic connection the draft step offers to research the audience on the web first: the model may search up to five times and folds what it learns into the actor's description and knowledge and into the checks. It sees the same context a normal draft does, and the searches are billed to your key. Other endpoints draft without it.
+
 Your coding agent can do the same: the setup shows the prompt to paste for Claude Code or Codex, and Studio picks the files up when they appear. The editors check every field with the same schemas a run reads the files with and show what to fix beside the field.
 
 ## Connection
@@ -43,6 +45,9 @@ A Studio run is the MCP run with a model on your connection in the agent's place
 - Screenshots reach the model only when it asks for one.
 - On Anthropic the prompt is cached and old page reads are cleared server side; on other endpoints old page reads are trimmed.
 - The viewer's key never goes to the model.
+- The system prompt and tool list are cached as a prefix shared by every run, so a run that starts soon after another reads them from the cache rather than paying for them again.
+
+A finished run's page has Download report: the findings by severity with their evidence and screenshots, and the journey drawn as a map of the pages visited, as one HTML file that opens offline.
 
 Studio runs one run at a time, in a browser on this machine.
 

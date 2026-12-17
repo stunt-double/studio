@@ -31,6 +31,7 @@ import {
   type Run,
 } from './files.ts';
 import { scoreInterview } from './interview.ts';
+import { buildReport, runFileReader, type ActivityLine } from './report.ts';
 import { projectId } from './studio-link.ts';
 
 export const FIRST_PORT = 4747;
@@ -89,6 +90,14 @@ export function send(
     ...headers,
   });
   res.end(body);
+}
+
+function parseLine(line: string): ActivityLine | null {
+  try {
+    return JSON.parse(line) as ActivityLine;
+  } catch {
+    return null;
+  }
 }
 
 const json = (res: ServerResponse, data: unknown) =>
@@ -272,6 +281,27 @@ export async function startUi(options: {
         res,
         runs.map((e) => ('run' in e ? runSummary(root, e.run, names) : e))
       );
+    }
+    const reportMatch = path.match(/^\/api\/runs\/([^/]+)\/report\.html$/);
+    if (reportMatch) {
+      const entry = await readRun(root, decodeURIComponent(reportMatch[1]!));
+      if (!entry || !('run' in entry)) return send(res, 404, 'No such run');
+      const activity = await readFile(join(root, 'runs', entry.id, 'activity.jsonl'), 'utf8')
+        .then((text) => text.split('\n').filter(Boolean).map(parseLine))
+        .catch(() => [] as Array<ActivityLine | null>);
+      const names = await actorNames(root);
+      const html = await buildReport({
+        run: entry.run,
+        activity: activity.filter((l): l is ActivityLine => l !== null),
+        actorName: names.get(entry.run.actor) ?? null,
+        readImage: runFileReader(root, entry.id),
+      });
+      // A download with its own policy: the page's pictures are inline, and nothing else loads.
+      return send(res, 200, html, 'text/html; charset=utf-8', {
+        'Content-Disposition': `attachment; filename="stuntdouble-${entry.id}.html"`,
+        'Content-Security-Policy':
+          "default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'",
+      });
     }
     const runMatch = path.match(/^\/api\/runs\/([^/]+)$/);
     if (runMatch) {

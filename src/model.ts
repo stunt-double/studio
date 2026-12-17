@@ -39,6 +39,9 @@ export type Turn = {
   refused: boolean;
 };
 
+/** A tool the provider runs itself, such as Anthropic's web search. Ignored by endpoints that have none. */
+export type ServerTool = { type: string; name: string; [key: string]: unknown };
+
 export interface ModelConversation {
   turn(signal?: AbortSignal): Promise<Turn>;
   /** The results of the last turn's calls, plus an optional note after them. */
@@ -134,12 +137,20 @@ class AnthropicConversation implements ModelConversation {
   private readonly connection: Connection;
   private readonly system: string;
   private readonly tools: ToolSpec[];
+  private readonly serverTools: ServerTool[];
   private readonly fetchFn: Fetch;
 
-  constructor(connection: Connection, system: string, tools: ToolSpec[], fetchFn: Fetch) {
+  constructor(
+    connection: Connection,
+    system: string,
+    tools: ToolSpec[],
+    serverTools: ServerTool[],
+    fetchFn: Fetch
+  ) {
     this.connection = connection;
     this.system = system;
     this.tools = tools;
+    this.serverTools = serverTools;
     this.fetchFn = fetchFn;
   }
 
@@ -181,14 +192,22 @@ class AnthropicConversation implements ModelConversation {
         max_tokens: MAX_OUTPUT_TOKENS,
         // Caches the newest block on every turn, so each turn reads the last one's prefix.
         cache_control: { type: 'ephemeral' },
-        system: this.system,
-        ...(this.tools.length
+        // The system prompt and the tools are the same for every run, so a
+        // breakpoint after each lets a run that starts while another is going,
+        // or shortly after one, read them from the cache instead of paying for
+        // them again. The brief and the transcript come after it.
+        system: [{ type: 'text', text: this.system, cache_control: { type: 'ephemeral' } }],
+        ...(this.tools.length || this.serverTools.length
           ? {
-              tools: this.tools.map((t) => ({
-                name: t.name,
-                description: t.description,
-                input_schema: t.parameters,
-              })),
+              tools: [
+                ...this.tools.map((t, i) => ({
+                  name: t.name,
+                  description: t.description,
+                  input_schema: t.parameters,
+                  ...(i === this.tools.length - 1 ? { cache_control: { type: 'ephemeral' } } : {}),
+                })),
+                ...this.serverTools,
+              ],
               tool_choice: { type: 'auto' },
             }
           : {}),
@@ -379,10 +398,16 @@ function parseArguments(text: string | undefined): Record<string, unknown> {
 
 export function startConversation(
   connection: Connection,
-  options: { system: string; tools: ToolSpec[]; fetch?: Fetch }
+  options: { system: string; tools: ToolSpec[]; serverTools?: ServerTool[]; fetch?: Fetch }
 ): ModelConversation {
   const fetchFn = options.fetch ?? fetch;
   return connection.provider === 'anthropic'
-    ? new AnthropicConversation(connection, options.system, options.tools, fetchFn)
+    ? new AnthropicConversation(
+        connection,
+        options.system,
+        options.tools,
+        options.serverTools ?? [],
+        fetchFn
+      )
     : new OpenAiConversation(connection, options.system, options.tools, fetchFn);
 }

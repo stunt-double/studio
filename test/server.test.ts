@@ -192,3 +192,38 @@ test('the viewer shows no collapsed-row thumbnail and says why an unweighted run
   assert.match(page, /Copy re-run command/);
   assert.doesNotMatch(page, /'\?v=' \+ Date\.now\(\)/);
 });
+
+test('the run report is a signed-in download with its own locked-down policy', async () => {
+  const root = join(dir, '.stuntdouble');
+  await mkdir(join(root, 'runs', 'r2', 'shots'), { recursive: true });
+  await writeFile(join(root, 'runs', 'r2', 'shots', 'a.png'), 'png');
+  await writeFile(
+    join(root, 'runs', 'r2', 'run.json'),
+    JSON.stringify({
+      format: 'stuntdouble.run/1',
+      id: 'r2',
+      runner: { kind: 'local', judged: false },
+      status: 'completed',
+      url: 'http://localhost:3000',
+      started_at: null,
+      finished_at: null,
+      checklist: 'home',
+      actor: 'visitor',
+      checklist_snapshot: { checks: [{ key: 'a', description: 'A' }] },
+      results: [{ check: 'a', status: 'passed', evidence: 'Seen', screenshot: 'shots/a.png' }],
+      score: null,
+      summary: 'Fine',
+      cloud: null,
+    })
+  );
+  assert.equal((await get('/api/runs/r2/report.html')).status, 403);
+  const ok = await get('/api/runs/r2/report.html', { Cookie: cookie });
+  assert.equal(ok.status, 200, ok.body);
+  assert.match(
+    String(ok.headers['content-disposition']),
+    /attachment; filename="stuntdouble-r2\.html"/
+  );
+  assert.match(String(ok.headers['content-security-policy']), /default-src 'none'/);
+  assert.match(ok.body, /data:image\/png;base64,/);
+  assert.equal((await get('/api/runs/nope/report.html', { Cookie: cookie })).status, 404);
+});

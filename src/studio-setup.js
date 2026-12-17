@@ -86,6 +86,7 @@
     probing: false,
     description: '',
     drafting: false,
+    research: false,
     draftError: null,
     files: [],
     usage: null,
@@ -387,6 +388,7 @@
       url: S.url.trim(),
       description: S.description.trim() || undefined,
       mode,
+      research: mode === 'model' && S.research ? true : undefined,
     });
     S.drafting = false;
     if (res.ok) {
@@ -430,6 +432,20 @@
             h('a', { class: 'link', href: '/settings', 'data-nav': true }, 'Settings'),
             ' to have one drafted from your README instead.'
           ),
+      c &&
+        c.provider === 'anthropic' &&
+        h(
+          'label',
+          { class: 'check-row' },
+          h('input', {
+            type: 'checkbox',
+            name: 'research',
+            checked: S.research,
+            disabled: busy,
+            onchange: (e) => (S.research = e.target.checked),
+          }),
+          ' Research the audience on the web first (up to 5 searches, billed to your key). The model chooses what to search for from the same context a normal draft gets.'
+        ),
       h(
         'div',
         { class: 'form-actions' },
@@ -472,6 +488,7 @@
       tokens +
       ' tokens' +
       cost +
+      (u.researched ? ', with web research' : '') +
       '.'
     );
   }
