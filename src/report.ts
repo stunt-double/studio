@@ -11,6 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { iconSvg, lockupSvg } from './brand.ts';
 import type { Run } from './files.ts';
 
 /** One line of activity.jsonl, as much of it as the report reads. */
@@ -132,7 +133,7 @@ export function journeySvg(map: JourneyMap): string {
     })
     .join('');
   return `<svg viewBox="0 0 ${width} ${height}" width="${width}" role="img" aria-label="Pages the actor visited, in order">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs>
 ${arrows}${nodes}</svg>`;
 }
 
@@ -156,24 +157,41 @@ const STATUS_LABEL: Record<string, string> = {
   skipped: 'Skipped',
 };
 
+// Continuity, Stunt Double's design system: the same tokens, type stacks and
+// radii as ui.html. Fonts are used when installed, since nothing is loaded.
+// Dark follows the screen only, so a printed report stays ink on paper.
 const CSS = `
-body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a}
+:root{color-scheme:light dark;
+--background:oklch(0.985 0.005 250);--foreground:oklch(0.18 0.016 268);--card:oklch(1 0 0);--muted:oklch(0.955 0.007 255);--muted-foreground:oklch(0.46 0.017 268);--primary:oklch(0.52 0.22 268);--primary-foreground:oklch(0.985 0.005 250);--destructive:oklch(0.53 0.215 22);--border:oklch(0.88 0.01 255);--success:oklch(0.6 0.13 160);--success-ink:oklch(0.52 0.12 160);--warning:oklch(0.75 0.15 75);--warning-ink:oklch(0.52 0.13 70);--brand:#0e1119;
+--font-sans:'Untitled Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-display:'Space Grotesk',var(--font-sans);--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}
+@media screen and (prefers-color-scheme:dark){:root{
+--background:oklch(0.14 0.014 265);--foreground:oklch(0.95 0.006 250);--card:oklch(0.17 0.014 265);--muted:oklch(0.22 0.014 265);--muted-foreground:oklch(0.68 0.014 250);--primary:oklch(0.68 0.165 276);--primary-foreground:oklch(0.14 0.014 265);--destructive:oklch(0.64 0.2 22);--border:oklch(0.95 0.006 250/0.1);--success:oklch(0.68 0.14 160);--success-ink:oklch(0.72 0.14 160);--warning:oklch(0.82 0.15 75);--warning-ink:oklch(0.82 0.15 75);--brand:#f8fafd}}
+body{font:15px/1.5 var(--font-sans);margin:0;background:var(--background);color:var(--foreground);-webkit-font-smoothing:antialiased}
 main{max-width:960px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 12px}
-.muted{color:#64748b}.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
-.passed{background:#dcfce7;color:#166534}.failed{background:#fee2e2;color:#991b1b}.error,.skipped,.inconclusive{background:#fef3c7;color:#92400e}.informational{background:#e0f2fe;color:#075985}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:12px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:16px;margin-bottom:32px;border-bottom:1px solid var(--border)}
+header .lockup{display:block;height:32px;color:var(--brand)}
+header span,dt,footer{font:12px var(--font-mono);color:var(--muted-foreground)}
+h1,h2,h3{font-weight:500;text-wrap:balance}
+h1,h2,dd{font-family:var(--font-display);letter-spacing:-0.012em}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.muted{color:var(--muted-foreground)}
+.pill{display:inline-block;vertical-align:middle;border:1px solid currentColor;border-radius:999px;padding:1px 10px;font:500 12px/1.6 var(--font-mono);letter-spacing:0}
+.passed{color:var(--success-ink)}.failed{color:var(--destructive)}.error,.skipped,.inconclusive{color:var(--warning-ink)}.informational{color:var(--primary)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px;margin:12px 0}
 .card h3{font-size:15px;margin:0 0 6px}.card p{margin:6px 0}
-.card img{max-width:100%;border:1px solid #e2e8f0;border-radius:8px;margin-top:8px}
-.map{overflow-x:auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:8px}
-.node{fill:#f1f5f9;stroke:#94a3b8}.t{font:600 13px system-ui;fill:#0f172a}.s{font:12px system-ui;fill:#475569}
-.edge{fill:none;stroke:#64748b;stroke-width:1.5}.edge.back{stroke-dasharray:4 3}.n{font:12px system-ui;fill:#475569}
-.badge{fill:#0f172a}.b{font:600 11px system-ui;fill:#fff;text-anchor:middle}
-ol.rail{list-style:none;margin:0;padding:0 0 0 20px;border-left:2px solid #cbd5e1}
-ol.rail li{margin:0 0 14px;position:relative}ol.rail li::before{content:"";position:absolute;left:-27px;top:6px;width:10px;height:10px;border-radius:50%;background:#64748b}
-ol.rail li.check::before{background:#16a34a}ol.rail li.check.failed::before{background:#dc2626}
-ol.rail img{display:block;max-width:240px;border:1px solid #e2e8f0;border-radius:6px;margin-top:6px}
-dl{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}dt{font-size:12px;color:#64748b}dd{margin:0;font-weight:600}
+.card img{max-width:100%;border:1px solid var(--border);border-radius:4px;margin-top:8px}
+.map{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px}
+.node{fill:var(--muted);stroke:var(--border)}.t{font:500 13px var(--font-sans);fill:var(--foreground)}.s,.n{font:11px var(--font-mono);fill:var(--muted-foreground)}
+.edge{fill:none;stroke:var(--muted-foreground);stroke-width:1.5}.edge.back{stroke-dasharray:4 3}.head{fill:var(--muted-foreground)}
+.badge{fill:var(--primary)}.b{font:600 11px var(--font-mono);fill:var(--primary-foreground);text-anchor:middle}
+ol.rail{list-style:none;margin:0;padding:0 0 0 20px;border-left:2px solid var(--border)}
+ol.rail li{margin:0 0 14px;position:relative}ol.rail li::before{content:"";position:absolute;left:-26px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--muted-foreground)}
+ol.rail li.check::before{background:var(--warning)}ol.rail li.check.passed::before{background:var(--success)}ol.rail li.check.failed::before{background:var(--destructive)}ol.rail li.check.informational::before{background:var(--primary)}
+ol.rail li.check{color:var(--foreground)}
+ol.rail img{display:block;max-width:240px;border:1px solid var(--border);border-radius:4px;margin-top:6px}
+dl{display:flex;gap:24px;flex-wrap:wrap;margin:16px 0}dd{margin:0;font-size:18px}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--border)}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.card,li{break-inside:avoid}}
 `;
 
 function duration(run: Run): string {
@@ -260,8 +278,10 @@ export async function buildReport(options: {
 
   return `<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(run.checklist)} - run ${esc(run.id)}</title><style>${CSS}</style></head>
+<title>${esc(run.checklist)} - run ${esc(run.id)} - Stunt Double</title>
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(iconSvg())}"><style>${CSS}</style></head>
 <body><main>
+<header>${lockupSvg()}<span>Run report</span></header>
 <h1>${esc(run.checklist)} <span class="pill ${outcome}">${esc(outcome)}</span></h1>
 <p class="muted">Run ${esc(run.id)} · ${esc(options.actorName ?? run.actor)} · ${esc(run.url)}${run.runner.kind === 'local' ? ' · self-judged by the actor' : ''}</p>
 <dl><div><dt>Score</dt><dd>${run.score?.score == null ? '-' : esc(run.score.score)}${run.score?.unit ? ` ${esc(run.score.unit)}` : ''}</dd></div>
@@ -275,5 +295,6 @@ ${run.summary ? `<div class="card"><h3>Summary</h3><p>${esc(run.summary)}</p></d
 ${map.pages.length ? `<div class="map">${journeySvg(map)}</div>` : '<p class="muted">No pages were recorded for this run.</p>'}
 ${rail.length ? `<h2>Step by step</h2><ol class="rail">${rail.join('')}</ol>` : ''}
 ${findings.join('')}
+<footer>Made with Stunt Double Studio · stuntdouble.io</footer>
 </main></body></html>`;
 }

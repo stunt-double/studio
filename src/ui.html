@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Stunt Double Studio</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <style>
       /* Continuity, ported from Stunt Double's @stuntdouble/ui (globals.css and
          motion.css): the semantic tokens, radii, type stacks and motion tiers
@@ -211,9 +212,16 @@
         padding-block: 0.5rem;
       }
       .product {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
         font-weight: 500;
         letter-spacing: -0.012em;
         white-space: nowrap;
+      }
+      /* The lockup takes the text colour: ink in light, paper in dark. */
+      .product .lockup {
+        height: 1.75rem;
       }
       .bar nav {
         display: flex;
@@ -1544,7 +1552,7 @@
   <body>
     <header class="bar">
       <div class="container">
-        <span class="product">Stunt Double Studio</span>
+        <span class="product"><!--lockup--><span>Studio</span></span>
         <nav aria-label="Viewer">
           <a href="/" data-nav>Runs</a>
           <a href="/definitions" data-nav>Checklists and actors</a>

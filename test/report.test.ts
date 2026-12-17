@@ -85,9 +85,16 @@ test('buildReport: findings first by severity, pictures inlined, run text escape
   assert.doesNotMatch(html, /<script|src="http|href="http/);
 });
 
+test('buildReport: carries the Stunt Double lockup and favicon, loading nothing', async () => {
+  const html = await buildReport({ run, activity, readImage: async () => null });
+  assert.match(html, /<header><svg class="lockup"[^>]*aria-label="Stunt Double"/);
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);
+  assert.doesNotMatch(html, /url\((?!#)|@import|@font-face/);
+});
+
 test('buildReport: a picture past the size cap is left out, not truncated', async () => {
   const big = Buffer.alloc(12_000_001);
   const html = await buildReport({ run, activity, readImage: async () => big });
   assert.match(html, /Screenshot left out/);
-  assert.doesNotMatch(html, /data:image/);
+  assert.doesNotMatch(html, /src="data:image/);
 });

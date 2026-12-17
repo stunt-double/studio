@@ -16,6 +16,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { basename, extname, join, resolve, sep } from 'node:path';
 
+import { iconSvg, lockupSvg } from './brand.ts';
 import {
   ActorSchema,
   ChecklistSchema,
@@ -208,6 +209,7 @@ export async function startUi(options: {
     if (url.pathname === '/__stuntdouble') {
       return json(res, { stuntdouble: true, project: projectId(root) });
     }
+    if (url.pathname === '/favicon.svg') return send(res, 200, iconSvg(), 'image/svg+xml');
     // Browsers ask for it unprompted; there is none, and that is not an error.
     if (url.pathname === '/favicon.ico') return send(res, 204, '');
     if (extension && url.pathname === '/oauth/callback' && req.method === 'GET') {
@@ -270,6 +272,7 @@ export async function startUi(options: {
       extension?.pages?.test(path)
     ) {
       let page = await readFile(new URL('./ui.html', import.meta.url), 'utf8');
+      page = page.replace('<!--lockup-->', lockupSvg());
       if (extension) {
         page = page.replace('</body>', `<script src="${extension.script}"></script>\n  </body>`);
       }
