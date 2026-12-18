@@ -1,5 +1,11 @@
 # stuntdouble
 
+## 0.4.1
+
+### Patch Changes
+
+- [#32](https://github.com/stunt-double/studio/pull/32) [`542d5b2`](https://github.com/stunt-double/studio/commit/542d5b2f61889199f41d6ad68517a1fcc42bb9e1) Thanks [@backsaw](https://github.com/apps/backsaw)! - The downloaded run report, Studio's header and tab icon, and the sign-in page now carry the Stunt Double branding: the logo, colours and type, with a dark theme for the report.
+
 ## 0.4.0
 
 ### Minor Changes
