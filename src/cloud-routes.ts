@@ -6,6 +6,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { lockupSvg } from './brand.ts';
 import {
   beginLogin,
   chooseWorkspace,
@@ -67,9 +68,9 @@ export function cloudRoutes(options: { back: string }) {
     send(
       res,
       ok ? 200 : 400,
-      `<!doctype html><meta charset="utf-8"><title>Stunt Double Studio</title>${ok ? `<meta http-equiv="refresh" content="1;url=${options.back}">` : ''}<body style="font:15px system-ui;padding:3rem;max-width:32rem"><p>${escape(message)}</p><p><a href="${options.back}">Back to the Studio</a></p></body>`,
+      `<!doctype html><meta charset="utf-8"><title>Stunt Double Studio</title><link rel="icon" href="/favicon.svg">${ok ? `<meta http-equiv="refresh" content="1;url=${options.back}">` : ''}<style>:root{color-scheme:light dark}body{font:15px 'Untitled Sans',system-ui,sans-serif;padding:3rem;max-width:32rem;background:#f8fafd;color:#0e1119}.lockup{height:32px}@media (prefers-color-scheme:dark){body{background:#07090f;color:#f8fafd}}a{color:inherit}</style><body>${lockupSvg()}<p>${escape(message)}</p><p><a href="${options.back}">Back to the Studio</a></p></body>`,
       'text/html; charset=utf-8',
-      { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }
+      { 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" }
     );
   }
 
